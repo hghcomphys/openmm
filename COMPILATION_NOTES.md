@@ -27,6 +27,10 @@ cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/openmm/build \
     -DCUDA_TOOLKIT_ROOT_DIR=$HOME/openmm/.pixi/envs/default
 ```
 
+Note: Depending on NVIDIA driver supported CUDA version (use `nvidia-smi`), CUDA toolkit can be upgraded/downgraded using `pixi add cuda-toolkit=12.4`.
+
+
+Finally compilation and installation
 
 ```bash
 make -j8
@@ -42,8 +46,7 @@ export OPENMM_PLUGIN_DIR=${HOME}/openmm/build/lib/plugins
 ```
 
 
-
-Test:
+Test example:
 
 ```C
 #include <openmm/Platform.h>
@@ -60,4 +63,7 @@ Set manually platform to `CUDA`:
 ```C
 OpenMM::Platform& platform = OpenMM::Platform::getPlatformByName("CUDA");
 ```
+
+Note: OpenMM by default uses the fastest platform.  
+
 
