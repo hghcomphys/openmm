@@ -27,10 +27,6 @@ cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/openmm/build \
     -DCUDA_TOOLKIT_ROOT_DIR=$HOME/openmm/.pixi/envs/default
 ```
 
-Note: Depending on NVIDIA driver supported CUDA version (use `nvidia-smi`), CUDA toolkit can be upgraded/downgraded using `pixi add cuda-toolkit=12.4`.
-
-
-Finally compilation and installation
 
 ```bash
 make -j8
@@ -46,7 +42,8 @@ export OPENMM_PLUGIN_DIR=${HOME}/openmm/build/lib/plugins
 ```
 
 
-Test example:
+
+Test:
 
 ```C
 #include <openmm/Platform.h>
@@ -64,6 +61,22 @@ Set manually platform to `CUDA`:
 OpenMM::Platform& platform = OpenMM::Platform::getPlatformByName("CUDA");
 ```
 
-Note: OpenMM by default uses the fastest platform.  
+
+Access OpenMM via Python
+
+```bash
+cd python # inside build directory
+pixi run python -m pip install --no-build-isolation -e .
+```
+
+This will (pip) install the compiled OpenMM in the environment.
+Note: Two environment variables `OPENMM_INCLUDE_PATH` and `OPENMM_LIB_PATH` are required and those are already set in `pixi.toml` file.
+
+
+Test 
+
+```python
+python -c "import openmm; print(openmm.__version__)"
+```
 
 
