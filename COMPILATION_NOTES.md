@@ -1,15 +1,22 @@
-Clone the repository branch `compilation`:
+# Compiling OpenMM
 
+Clone the repository from branch `compilation`:
+
+Install and set up the necessary environment using pixi:
 
 ```bash
 pixi install
+pixi shell
 ```
+This will install CUDA toolkit (e.g., nvcc) as well.
+
+
+Create build directory
 
 ```bash
 mkdir build
 cd build
 ```
-
 
 Build reference (serial):
 
@@ -27,6 +34,7 @@ cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/openmm/build \
     -DCUDA_TOOLKIT_ROOT_DIR=$HOME/openmm/.pixi/envs/default
 ```
 
+Compile and install OpenMM
 
 ```bash
 make -j8
@@ -41,9 +49,7 @@ export LD_LIBRARY_PATH="${HOME}/openmm/build/lib:${LD_LIBRARY_PATH}"
 export OPENMM_PLUGIN_DIR=${HOME}/openmm/build/lib/plugins
 ```
 
-
-
-Test:
+Test example:
 
 ```C
 #include <openmm/Platform.h>
@@ -61,11 +67,13 @@ Set manually platform to `CUDA`:
 OpenMM::Platform& platform = OpenMM::Platform::getPlatformByName("CUDA");
 ```
 
+OpenMM automatically set the fasted available platform.
 
-Access OpenMM via Python
+
+To access OpenMM via Python
 
 ```bash
-cd python # inside build directory
+cd python  # inside build directory
 pixi run python -m pip install --no-build-isolation -e .
 ```
 
@@ -73,10 +81,9 @@ This will (pip) install the compiled OpenMM in the environment.
 Note: Two environment variables `OPENMM_INCLUDE_PATH` and `OPENMM_LIB_PATH` are required and those are already set in `pixi.toml` file.
 
 
-Test 
+Test example: 
 
 ```python
 python -c "import openmm; print(openmm.__version__)"
 ```
-
 
