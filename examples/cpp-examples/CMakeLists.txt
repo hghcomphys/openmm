@@ -49,6 +49,19 @@ FOREACH(EX_ROOT ${CPP_EXAMPLES})
 
 ENDFOREACH(EX_ROOT ${CPP_EXAMPLES})
 
+# HelloMetal uses the EAM plugin, so it needs to link to that library too.
+IF (OPENMM_BUILD_SHARED_LIB AND OPENMM_BUILD_EAM_PLUGIN)
+    ADD_EXECUTABLE(HelloMetal HelloMetal.cpp)
+    SET_TARGET_PROPERTIES(HelloMetal
+        PROPERTIES
+        PROJECT_LABEL "Example - HelloMetal"
+        LINK_FLAGS "${EXTRA_LINK_FLAGS}"
+        COMPILE_FLAGS "${EXTRA_COMPILE_FLAGS}")
+    TARGET_INCLUDE_DIRECTORIES(HelloMetal PRIVATE ${CMAKE_SOURCE_DIR}/plugins/eam/openmmapi/include)
+    TARGET_LINK_LIBRARIES(HelloMetal ${SHARED_TARGET} OpenMMEAM)
+    INSTALL(FILES HelloMetal.cpp DESTINATION examples/cpp-examples)
+ENDIF (OPENMM_BUILD_SHARED_LIB AND OPENMM_BUILD_EAM_PLUGIN)
+
 # Only build wrapper examples if wrappers have been built
 IF(OPENMM_BUILD_C_AND_FORTRAN_WRAPPERS)
     INCLUDE_DIRECTORIES(BEFORE ${PROJECT_BINARY_DIR}/wrappers)

@@ -17,7 +17,7 @@
 # gcc 4.1.2.
 
 # Check whether this is the right capitalization for your install directory.
-OpenMM_INSTALL_DIR=/usr/local/openmm
+OpenMM_INSTALL_DIR=/home/ghorb100/openmm/build/include/
 CFLAGS = -g 
 FFLAGS = -g -ffree-line-length-none
 
@@ -31,7 +31,7 @@ LIB_DIR=$(OpenMM_INSTALL_DIR)/lib
 INCLUDE_DIR=$(OpenMM_INSTALL_DIR)/include
 LIBS= -lOpenMM
 
-ALL_CPP_EXAMPLES = HelloArgon HelloSodiumChloride HelloEthane HelloWaterBox
+ALL_CPP_EXAMPLES = HelloArgon HelloSodiumChloride HelloEthane HelloWaterBox HelloMetal
 ALL_C_EXAMPLES   = HelloArgonInC HelloSodiumChlorideInC
 ALL_F95_EXAMPLES = HelloArgonInFortran HelloSodiumChlorideInFortran
 
@@ -44,6 +44,11 @@ all : $(ALL_PROGS)
 # Treat all .cpp source files the same way.
 .cpp : 
 	g++ $(CFLAGS) -I$(INCLUDE_DIR) $< -L$(LIB_DIR) $(LIBS) -o $*
+
+# HelloMetal also needs the EAM plugin library.
+HelloMetal: HelloMetal.cpp
+	g++ $(CFLAGS) -I$(INCLUDE_DIR) HelloMetal.cpp \
+        -L$(LIB_DIR) $(LIBS) -lOpenMMEAM -o HelloMetal
 
 HelloArgonInC: HelloArgonInC.c 
 	g++ $(CFLAGS) -I$(INCLUDE_DIR) HelloArgonInC.c \
