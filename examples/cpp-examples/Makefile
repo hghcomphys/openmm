@@ -17,7 +17,7 @@
 # gcc 4.1.2.
 
 # Check whether this is the right capitalization for your install directory.
-OpenMM_INSTALL_DIR=/home/ghorb100/openmm/build/include/
+OpenMM_INSTALL_DIR=$(HOME)/openmm/build
 CFLAGS = -g 
 FFLAGS = -g -ffree-line-length-none
 

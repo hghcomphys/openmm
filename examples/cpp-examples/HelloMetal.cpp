@@ -11,8 +11,10 @@
 //
 // The metal is simulated in a periodic cubic box of cells x cells x cells unit
 // cells.  If a pressure is given, a Monte Carlo barostat is added (NPT),
-// otherwise the volume is fixed (NVT).  Thermodynamic data is printed to stdout
-// and the trajectory is written to <metal>.xyz in Angstroms.
+// otherwise the volume is fixed (NVT).  OpenMM automatically selects the best
+// available platform that supports EAM.
+// Thermodynamic data is printed to stdout and the trajectory is written to
+// <metal>.xyz in Angstroms.
 // -----------------------------------------------------------------------------
 
 #include "OpenMM.h"
@@ -106,8 +108,7 @@ void simulateMetal(const Metal &metal, int cells, double temperature, int steps,
 
     OpenMM::LangevinMiddleIntegrator integrator(temperature, 1.0 /*1/ps*/, 0.002 /*ps*/);
 
-    // Let OpenMM Context choose the best platform that has an EAM kernel,
-    // currently the Reference platform (the CPU platform reuses its kernels).
+    // Let OpenMM automatically choose the best available platform.
     OpenMM::Context context(system, integrator);
     printf("# Using OpenMM platform %s, %d %s atoms\n",
            context.getPlatform().getName().c_str(), numAtoms, metal.symbol);

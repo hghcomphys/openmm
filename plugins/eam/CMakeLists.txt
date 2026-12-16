@@ -7,6 +7,7 @@
 # Unix:
 #   libOpenMMEAM.so
 #   plugins/libOpenMMEAMReference.so
+#   plugins/libOpenMMEAMCPU.so
 #----------------------------------------------------
 
 SET(OPENMM_EAM_LIBRARY_NAME OpenMMEAM)
@@ -23,9 +24,13 @@ ADD_LIBRARY(${SHARED_EAM_TARGET} SHARED ${SOURCE_EAM_FILES} ${API_EAM_ABS_INCLUD
 SET_TARGET_PROPERTIES(${SHARED_EAM_TARGET} PROPERTIES LINK_FLAGS "${EXTRA_LINK_FLAGS}" COMPILE_FLAGS "${EXTRA_COMPILE_FLAGS} -DOPENMM_EAM_BUILDING_SHARED_LIBRARY")
 TARGET_LINK_LIBRARIES(${SHARED_EAM_TARGET} ${SHARED_TARGET})
 
-# Which hardware platforms to build (only Reference so far)
+# Which hardware platforms to build
 
 ADD_SUBDIRECTORY(platforms/reference)
+
+IF(OPENMM_BUILD_CPU_LIB)
+    ADD_SUBDIRECTORY(platforms/cpu)
+ENDIF(OPENMM_BUILD_CPU_LIB)
 
 INSTALL_TARGETS(/lib RUNTIME_DIRECTORY /lib ${SHARED_EAM_TARGET})
 FILE(GLOB CORE_HEADERS     openmmapi/include/*.h)
