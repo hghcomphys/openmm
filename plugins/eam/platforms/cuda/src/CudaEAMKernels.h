@@ -5,12 +5,14 @@
 #include "CudaContext.h"
 #include "openmm/common/ComputeArray.h"
 #include "openmm/common/ComputeKernel.h"
+#include "openmm/common/ComputeSort.h"
 
 namespace OpenMM {
 
 /**
  * This kernel is invoked by EAMForce to calculate the forces acting on the system and the energy of the system.
- * Pairs are found with tiled all-pairs loops, so the cost grows as the square of the number of particles in the force.
+ * Neighbors are found with a cell grid that is rebuilt on the device at every evaluation (particles are sorted by cell),
+ * so the cost grows linearly with the number of particles in the force.
  */
 class CudaCalcEAMForceKernel : public CalcEAMForceKernel {
 public:
@@ -24,9 +26,10 @@ private:
     CudaContext& cu;
     bool periodic;
     double cutoff;
-    int numParticles, blockSize;
-    ComputeArray params, flags, rho, dFdrho;
-    ComputeKernel densityKernel, forceKernel;
+    int numParticles, numActive, blockSize, maxCells;
+    ComputeArray params, flags, dFdrho, gridInt, gridReal, sortData, cellStart, cellEnd, sortedPos, sortedIndex;
+    ComputeSort sort;
+    ComputeKernel gridKernel, assignKernel, rangeKernel, densityKernel, forceKernel;
 };
 
 } // namespace OpenMM

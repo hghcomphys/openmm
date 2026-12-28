@@ -35,15 +35,17 @@ static void setCopperParameters(EAMForce& force) {
  * Build a distorted fcc lattice.  If subset is true, only every other particle is added to the EAMForce, and
  * the others are free particles that do not interact with it.
  */
-static void buildSystem(System& system, vector<Vec3>& positions, bool periodic, bool subset) {
-    const int cells = 4;
+static void buildSystem(System& system, vector<Vec3>& positions, bool periodic, bool subset, int cells, bool triclinic) {
     const double a = 0.3615;
     EAMForce* eam = new EAMForce();
     setCopperParameters(*eam);
     eam->setUsesPeriodicBoundaryConditions(periodic);
     system.addForce(eam);
     if (periodic)
-        system.setDefaultPeriodicBoxVectors(Vec3(cells*a, 0, 0), Vec3(0, cells*a, 0), Vec3(0, 0, cells*a));
+        if (triclinic) // Skewed by lattice vectors, so the periodic images are consistent with the lattice.
+            system.setDefaultPeriodicBoxVectors(Vec3(cells*a, 0, 0), Vec3(2*a, cells*a, 0), Vec3(2*a, a, cells*a));
+        else
+            system.setDefaultPeriodicBoxVectors(Vec3(cells*a, 0, 0), Vec3(0, cells*a, 0), Vec3(0, 0, cells*a));
     vector<Vec3> basis = {Vec3(0, 0, 0), Vec3(0, 0.5, 0.5), Vec3(0.5, 0, 0.5), Vec3(0.5, 0.5, 0)};
     OpenMM_SFMT::SFMT sfmt;
     init_gen_rand(0, sfmt);
@@ -64,23 +66,23 @@ static void buildSystem(System& system, vector<Vec3>& positions, bool periodic, 
                 }
 }
 
-static State compute(Platform& platform, const map<string, string>& properties, bool periodic, bool subset) {
+static State compute(Platform& platform, const map<string, string>& properties, bool periodic, bool subset, int cells, bool triclinic) {
     System system;
     vector<Vec3> positions;
-    buildSystem(system, positions, periodic, subset);
+    buildSystem(system, positions, periodic, subset, cells, triclinic);
     VerletIntegrator integrator(0.001);
     Context context(system, integrator, platform, properties);
     context.setPositions(positions);
     return context.getState(State::Energy | State::Forces);
 }
 
-static void compare(bool periodic, bool subset, const string& precision) {
+static void compare(bool periodic, bool subset, int cells, bool triclinic, const string& precision) {
     Platform& reference = Platform::getPlatformByName("Reference");
     Platform& cuda = Platform::getPlatformByName("CUDA");
-    State expected = compute(reference, map<string, string>(), periodic, subset);
+    State expected = compute(reference, map<string, string>(), periodic, subset, cells, triclinic);
     map<string, string> properties;
     properties["Precision"] = precision;
-    State state = compute(cuda, properties, periodic, subset);
+    State state = compute(cuda, properties, periodic, subset, cells, triclinic);
     double tol = (precision == "double" ? 1e-8 : 1e-4);
     ASSERT_EQUAL_TOL(expected.getPotentialEnergy(), state.getPotentialEnergy(), tol);
     double norm = 0;
@@ -95,9 +97,13 @@ int main(int argc, char* argv[]) {
         registerEAMReferenceKernelFactories();
         registerEAMCudaKernelFactories();
         string precision = (argc > 1 ? argv[1] : "single");
-        for (bool periodic : {false, true})
-            for (bool subset : {false, true})
-                compare(periodic, subset, precision);
+        // Small systems have fewer than three neighbor grid cells per dimension, larger ones exercise the full grid.
+        for (int cells : {4, 8})
+            for (bool periodic : {false, true})
+                for (bool subset : {false, true})
+                    compare(periodic, subset, cells, false, precision);
+        compare(true, false, 6, true, precision);
+        compare(true, true, 6, true, precision);
     }
     catch(const exception& e) {
         cout << "exception: " << e.what() << endl;

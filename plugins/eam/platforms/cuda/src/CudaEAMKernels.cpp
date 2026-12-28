@@ -23,12 +23,28 @@ void CudaCalcEAMForceKernel::uploadParameters(const EAMForce& force) {
         params.upload(floatValues);
     }
     vector<int> flagValues(cu.getPaddedNumAtoms(), 0);
+    numActive = 0;
     for (int i = 0; i < force.getNumParticles(); i++) {
         int particle;
         force.getParticleParameters(i, particle);
+        if (flagValues[particle] == 0)
+            numActive++;
         flagValues[particle] = 1;
     }
     flags.upload(flagValues);
+}
+
+namespace {
+class EAMSortTrait : public ComputeSortImpl::SortTrait {
+    int getDataSize() const {return 8;}
+    int getKeySize() const {return 4;}
+    const char* getDataType() const {return "int2";}
+    const char* getKeyType() const {return "int";}
+    const char* getMinKey() const {return "(-2147483647-1)";}
+    const char* getMaxKey() const {return "2147483647";}
+    const char* getMaxValue() const {return "make_int2(2147483647, 2147483647)";}
+    const char* getSortKey() const {return "value.y";}
+};
 }
 
 void CudaCalcEAMForceKernel::initialize(const System& system, const EAMForce& force) {
@@ -39,33 +55,81 @@ void CudaCalcEAMForceKernel::initialize(const System& system, const EAMForce& fo
     int paddedAtoms = cu.getPaddedNumAtoms();
     params.initialize(cu, 10, elementSize, "eamParams");
     flags.initialize<int>(cu, paddedAtoms, "eamFlags");
-    rho.initialize(cu, paddedAtoms, elementSize, "eamRho");
-    dFdrho.initialize(cu, paddedAtoms, elementSize, "eamDFdRho");
     uploadParameters(force);
 
+    // The cell grid has at most this many cells, so memory use is proportional to the number of particles.
+    int numAtoms = cu.getNumAtoms();
+    maxCells = 2*numParticles+64;
+    dFdrho.initialize(cu, paddedAtoms, elementSize, "eamDFdRho");
+    gridInt.initialize<int>(cu, 4, "eamGridInt");
+    gridReal.initialize(cu, 6, elementSize, "eamGridReal");
+    sortData.initialize<mm_int2>(cu, numAtoms, "eamSortData");
+    cellStart.initialize<int>(cu, maxCells+1, "eamCellStart");
+    cellEnd.initialize<int>(cu, maxCells+1, "eamCellEnd");
+    sortedPos.initialize(cu, paddedAtoms, 4*elementSize, "eamSortedPos");
+    sortedIndex.initialize<int>(cu, paddedAtoms, "eamSortedIndex");
+    sort = cu.createSort(new EAMSortTrait(), numAtoms);
+
     blockSize = 128;
+    const int gridBlockSize = 512;
     map<string, string> defines;
-    defines["THREAD_BLOCK_SIZE"] = cu.intToString(blockSize);
+    defines["GRID_BLOCK_SIZE"] = cu.intToString(gridBlockSize);
     if (periodic)
         defines["USE_PERIODIC"] = "1";
     ComputeProgram program = cu.compileProgram(CudaEAMKernelSources::eam, defines);
+    gridKernel = program->createKernel("buildEAMGrid");
+    assignKernel = program->createKernel("assignEAMCells");
+    rangeKernel = program->createKernel("findEAMCellRanges");
     densityKernel = program->createKernel("computeEAMDensity");
     forceKernel = program->createKernel("computeEAMForces");
-    densityKernel->addArg(cu.getNumAtoms());
-    densityKernel->addArg(cu.getPosq());
-    densityKernel->addArg(cu.getAtomIndexArray());
-    densityKernel->addArg(flags);
+    gridKernel->addArg(numAtoms);
+    gridKernel->addArg(cu.getPosq());
+    gridKernel->addArg(cu.getAtomIndexArray());
+    gridKernel->addArg(flags);
+    gridKernel->addArg(params);
+    gridKernel->addArg(gridInt);
+    gridKernel->addArg(gridReal);
+    gridKernel->addArg(maxCells);
+    for (int i = 0; i < 5; i++)
+        gridKernel->addArg();
+    assignKernel->addArg(numAtoms);
+    assignKernel->addArg(maxCells);
+    assignKernel->addArg(cu.getPosq());
+    assignKernel->addArg(cu.getAtomIndexArray());
+    assignKernel->addArg(flags);
+    assignKernel->addArg(gridInt);
+    assignKernel->addArg(gridReal);
+    assignKernel->addArg(sortData);
+    assignKernel->addArg(cellStart);
+    assignKernel->addArg(cellEnd);
+    for (int i = 0; i < 5; i++)
+        assignKernel->addArg();
+    rangeKernel->addArg(numActive);
+    rangeKernel->addArg(cu.getPosq());
+    rangeKernel->addArg(sortData);
+    rangeKernel->addArg(cellStart);
+    rangeKernel->addArg(cellEnd);
+    rangeKernel->addArg(sortedPos);
+    rangeKernel->addArg(sortedIndex);
+    densityKernel->addArg(numActive);
+    densityKernel->addArg(sortedPos);
+    densityKernel->addArg(cellStart);
+    densityKernel->addArg(cellEnd);
+    densityKernel->addArg(gridInt);
+    densityKernel->addArg(gridReal);
     densityKernel->addArg(params);
-    densityKernel->addArg(rho);
     densityKernel->addArg(dFdrho);
     densityKernel->addArg();
     for (int i = 0; i < 5; i++)
         densityKernel->addArg();
-    forceKernel->addArg(cu.getNumAtoms());
+    forceKernel->addArg(numActive);
     forceKernel->addArg(cu.getPaddedNumAtoms());
-    forceKernel->addArg(cu.getPosq());
-    forceKernel->addArg(cu.getAtomIndexArray());
-    forceKernel->addArg(flags);
+    forceKernel->addArg(sortedPos);
+    forceKernel->addArg(sortedIndex);
+    forceKernel->addArg(cellStart);
+    forceKernel->addArg(cellEnd);
+    forceKernel->addArg(gridInt);
+    forceKernel->addArg(gridReal);
     forceKernel->addArg(params);
     forceKernel->addArg(dFdrho);
     forceKernel->addArg();
@@ -103,14 +167,21 @@ double CudaCalcEAMForceKernel::execute(ContextImpl& context, bool includeForces,
         if (a[0] < 2*cutoff || b[1] < 2*cutoff || c[2] < 2*cutoff)
             throw OpenMMException("EAMForce: The periodic box size has decreased to less than twice the cutoff distance");
     }
-    densityKernel->setArg(7, cu.getEnergyBuffer());
-    forceKernel->setArg(7, cu.getLongForceBuffer());
-    forceKernel->setArg(8, cu.getEnergyBuffer());
-    setBoxArgs(cu, densityKernel, 8);
-    setBoxArgs(cu, forceKernel, 9);
-    int threads = ((cu.getNumAtoms()+blockSize-1)/blockSize)*blockSize;
-    densityKernel->execute(threads, blockSize);
-    forceKernel->execute(threads, blockSize);
+    densityKernel->setArg(8, cu.getEnergyBuffer());
+    forceKernel->setArg(10, cu.getLongForceBuffer());
+    forceKernel->setArg(11, cu.getEnergyBuffer());
+    setBoxArgs(cu, gridKernel, 8);
+    setBoxArgs(cu, assignKernel, 10);
+    setBoxArgs(cu, densityKernel, 9);
+    setBoxArgs(cu, forceKernel, 12);
+    int activeThreads = ((numActive+blockSize-1)/blockSize)*blockSize;
+    int cellThreads = ((max(cu.getNumAtoms(), maxCells+1)+blockSize-1)/blockSize)*blockSize;
+    gridKernel->execute(512, 512);
+    assignKernel->execute(cellThreads, blockSize);
+    sort->sort(sortData);
+    rangeKernel->execute(activeThreads, blockSize);
+    densityKernel->execute(activeThreads, blockSize);
+    forceKernel->execute(activeThreads, blockSize);
     return 0.0;
 }
 
