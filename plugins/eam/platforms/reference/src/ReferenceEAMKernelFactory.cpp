@@ -9,7 +9,9 @@ using namespace OpenMM;
 extern "C" OPENMM_EXPORT void registerPlatforms() {
 }
 
-extern "C" OPENMM_EXPORT void registerKernelFactories() {
+// Several EAM plugins export registerKernelFactories(), so the explicit registration function
+// below must call a private copy rather than the exported symbol.
+static void registerFactories() {
     for (int i = 0; i < Platform::getNumPlatforms(); i++) {
         Platform& platform = Platform::getPlatform(i);
         if (dynamic_cast<ReferencePlatform*>(&platform) != NULL) {
@@ -19,8 +21,12 @@ extern "C" OPENMM_EXPORT void registerKernelFactories() {
     }
 }
 
+extern "C" OPENMM_EXPORT void registerKernelFactories() {
+    registerFactories();
+}
+
 extern "C" OPENMM_EXPORT void registerEAMReferenceKernelFactories() {
-    registerKernelFactories();
+    registerFactories();
 }
 
 KernelImpl* ReferenceEAMKernelFactory::createKernelImpl(std::string name, const Platform& platform, ContextImpl& context) const {

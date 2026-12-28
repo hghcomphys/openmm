@@ -1,0 +1,18 @@
+#ifndef OPENMM_CUDAEAMKERNELSOURCES_H_
+#define OPENMM_CUDAEAMKERNELSOURCES_H_
+
+#include <string>
+
+namespace OpenMM {
+
+/**
+ * This class is generated at build time from the files in the kernels directory.
+ */
+class CudaEAMKernelSources {
+public:
+    static const std::string eam;
+};
+
+} // namespace OpenMM
+
+#endif /*OPENMM_CUDAEAMKERNELSOURCES_H_*/

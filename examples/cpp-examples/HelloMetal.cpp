@@ -110,6 +110,7 @@ void simulateMetal(const Metal &metal, int cells, double temperature, int steps,
 
     // Let OpenMM automatically choose the best available platform.
     OpenMM::Context context(system, integrator);
+    // OpenMM::Context context(system, integrator, OpenMM:Platform::getPlatformByName("CUDA"));
     printf("# Using OpenMM platform %s, %d %s atoms\n",
            context.getPlatform().getName().c_str(), numAtoms, metal.symbol);
 

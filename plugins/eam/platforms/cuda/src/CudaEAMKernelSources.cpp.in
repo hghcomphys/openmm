@@ -1,0 +1,5 @@
+#include "CudaEAMKernelSources.h"
+
+using namespace OpenMM;
+
+const std::string CudaEAMKernelSources::eam = R"EAMKERNEL(@EAM_KERNEL_SOURCE@)EAMKERNEL";
