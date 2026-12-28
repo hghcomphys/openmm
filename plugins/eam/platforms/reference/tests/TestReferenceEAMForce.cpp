@@ -98,7 +98,8 @@ static void checkSystem(bool periodic) {
     Vec3 total;
     for (auto& f : state.getForces())
         total += f;
-    ASSERT_EQUAL_VEC(Vec3(), total, 1e-6);
+    Vec3 zero;
+    ASSERT_EQUAL_VEC(zero, total, 1e-6);
 
     // Compare the forces to finite differences of the energy.
 
