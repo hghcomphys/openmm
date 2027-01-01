@@ -47,10 +47,6 @@ It needs the `OpenMMEAM` library and the EAM platform plugins (Reference, CPU,
 CUDA), which are loaded together with the other platform plugins. The Makefile
 links `-lOpenMMEAM` for it.
 
-Usage: `HelloMetal [Cu|Fe] [cells=6] [temperature(K)=300] [steps=10000] [pressure(bar)]`
-
-Thermodynamic data is printed to stdout and the trajectory is written to `<metal>.xyz`.
-
 
 ### Building the examples
 
