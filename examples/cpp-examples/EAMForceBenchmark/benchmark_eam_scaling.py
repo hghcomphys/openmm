@@ -91,7 +91,7 @@ def main():
     p.add_argument("--max-cells", type=int, default=12)
     p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--platforms", nargs="+", default=["CUDA"])
-    p.add_argument("--plot", default="hellometal_scaling.png", help="output image file")
+    p.add_argument("--plot", default="eam_scaling.png", help="output image file")
     args = p.parse_args()
     binary = os.path.abspath(args.binary)
 
