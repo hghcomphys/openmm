@@ -18,6 +18,7 @@ setuptools = ">=80.9.0,<81"
 ipykernel = ">=6.29.5,<7"
 cuda-toolkit = "==12.4,*"
 pip = ">=26.3,<27"
+matplotlib = ">=3.9.1,<4"
 
 # [pypi-dependencies]
 # openmm = { path = ".", editable = true }
