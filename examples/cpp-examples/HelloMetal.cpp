@@ -4,15 +4,18 @@
 // This program demonstrates a molecular dynamics simulation of a bulk metal,
 // copper (fcc) or iron (bcc), using the EAM plugin (EAMForce), an extended
 // Finnis-Sinclair potential (Dai, Li and Wang, J. Phys.: Condens. Matter 18,
-// 4527 (2006)).  It needs the OpenMMEAM library and the OpenMMEAMReference
-// plugin, which is loaded together with the other platform plugins.
+// 4527 (2006)).  It needs the OpenMMEAM library and the EAM platform plugins
+// (OpenMMEAMReference, OpenMMEAMCPU, OpenMMEAMCUDA), which are loaded together
+// with the other platform plugins.
 //
-// Usage: HelloMetal [Cu|Fe] [cells=6] [temperature(K)=300] [steps=10000] [pressure(bar)]
+// Usage: HelloMetal [Cu|Fe] [cells=6] [temperature(K)=300] [steps=10000] [pressure(bar)=1]
 //
 // The metal is simulated in a periodic cubic box of cells x cells x cells unit
-// cells.  If a pressure is given, a Monte Carlo barostat is added (NPT),
-// otherwise the volume is fixed (NVT).  OpenMM automatically selects the best
-// available platform that supports EAM.
+// cells.  By default a Monte Carlo barostat at 1 bar is added (NPT).  Give a
+// different pressure to change it, or a negative pressure to disable the
+// barostat and keep the volume fixed (NVT).  OpenMM automatically selects the
+// best available platform that supports EAM; set OPENMM_DEFAULT_PLATFORM to
+// override it.
 // Thermodynamic data is printed to stdout and the trajectory is written to
 // <metal>.xyz in Angstroms.
 // -----------------------------------------------------------------------------
