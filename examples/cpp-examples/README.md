@@ -39,6 +39,19 @@ OpenMM. It is organized similarly to `HelloSodiumChloride`.
 This example shows use of explicit solvent in a periodic box.
 It is organized like the previous two.
 
+#### `HelloMetal` (C++ only)
+
+This example shows use of the EAM plugin (`EAMForce`, an extended Finnis-Sinclair
+potential) to simulate bulk copper (fcc) or iron (bcc) in a periodic cubic box.
+It needs the `OpenMMEAM` library and the EAM platform plugins (Reference, CPU,
+CUDA), which are loaded together with the other platform plugins. The Makefile
+links `-lOpenMMEAM` for it.
+
+Usage: `HelloMetal [Cu|Fe] [cells=6] [temperature(K)=300] [steps=10000] [pressure(bar)]`
+
+Thermodynamic data is printed to stdout and the trajectory is written to `<metal>.xyz`.
+
+
 ### Building the examples
 
 This directory includes a Makefile suitable for building the  examples under Mac
